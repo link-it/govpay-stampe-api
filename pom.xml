@@ -31,7 +31,7 @@
 		<wagon-ssh-external.version>3.5.3</wagon-ssh-external.version>
 
 		<!-- govpay-common (not in BOM) -->
-		<govpay-common.version>2.0.4-SNAPSHOT</govpay-common.version>
+		<govpay-common.version>2.0.4</govpay-common.version>
 
 		<!-- xmlgraphics-commons -->
 		<xmlgraphics.commons.version>2.11</xmlgraphics.commons.version>

@@ -12,6 +12,7 @@ import org.mapstruct.Mapping;
 import org.slf4j.Logger;
 
 import it.govpay.stampe.beans.Amount;
+import it.govpay.stampe.beans.CdsViolation;
 import it.govpay.stampe.beans.Creditor;
 import it.govpay.stampe.beans.Iban;
 import it.govpay.stampe.beans.Instalment;
@@ -456,7 +457,7 @@ public interface AvvisoPagamentoBilingueMapper extends BaseAvvisoMapper{
 	}
 
 	@Mapping(target = "importo", source="amount")
-	@Mapping(target = "data", source="dueDate", qualifiedByName = "mapData")
+	@Mapping(target = "data", ignore = true)
 	@Mapping(target = "codiceAvviso", source="noticeNumber", qualifiedByName = "mapNumeroAvviso")
 	@Mapping(target = "qrCode", source="qrcode")
 	public RataAvviso thresholdPaymentToRataV2(ThresholdPayment thresholdPayment);
@@ -510,6 +511,17 @@ public interface AvvisoPagamentoBilingueMapper extends BaseAvvisoMapper{
 		// soglie ridotte: 2 per pagina (PaginaAvvisoDoppia)
 		List<ThresholdPayment> reducedPayments = new ArrayList<>(paymentNotice.getReducedPayments());
 
+		// senza rata unica la pagina principale, con i riquadri dell'avviso, e' quella della prima soglia: se le soglie
+		// sono in numero dispari non si ripete, se pari resta anche nelle pagine a due soglie, che cosi' sono sempre piene
+		boolean paginaPrincipaleConSoglia = rataUnica == null;
+		if(paginaPrincipaleConSoglia) {
+			logger.debug("Senza rata unica la pagina principale riporta la prima soglia");
+			PaginaAvvisoSingola paginaPrincipale = new PaginaAvvisoSingola();
+			ThresholdPayment prima = reducedPayments.size() % 2 == 0 ? reducedPayments.get(0) : reducedPayments.remove(0);
+			paginaPrincipale.setRata(thresholdPaymentToRataWithLabels(logger, prima, paymentNotice.getPostal(), labelLinguaPrincipale, labelLinguaSecondaria, avvisoPagamentoInput, paymentNotice.getCreditor()));
+			avvisoPagamentoInput.getPagine().getSingolaOrDoppia().add(paginaPrincipale);
+		}
+
 		logger.debug("Inserisco le soglie ridotte due per pagina");
 		while(reducedPayments.size() > 1) {
 			ThresholdPayment v1 = reducedPayments.remove(0);
@@ -532,7 +544,7 @@ public interface AvvisoPagamentoBilingueMapper extends BaseAvvisoMapper{
 			avvisoPagamentoInput.getPagine().getSingolaOrDoppia().add(pagina);
 		}
 
-		risolviEImpostaNotaImporto(paymentNotice, avvisoPagamentoInput, labelLinguaPrincipale, labelLinguaSecondaria, rataUnica != null);
+		risolviEImpostaNotaImporto(paymentNotice, avvisoPagamentoInput, labelLinguaPrincipale, labelLinguaSecondaria, true);
 	}
 
 	@Mapping(target = "logoEnte", source="firstLogo", qualifiedByName = "mapFirstLogo")
@@ -547,6 +559,84 @@ public interface AvvisoPagamentoBilingueMapper extends BaseAvvisoMapper{
 	@Mapping(target = "indirizzoDestinatario1", source="paymentNotice.debtor.addressLine1")
 	@Mapping(target = "indirizzoDestinatario2", source="paymentNotice.debtor.addressLine2")
 	public AvvisoPagamentoInput toPaymentNoticeAvvisoPagamentoInput(PaymentNotice paymentNotice);
+
+	/***
+	 * Avviso di violazione del codice della strada bilingue, senza bollettino postale: una pagina con due rate,
+	 * prima l'importo scontato e poi il ridotto. Il layout non e' quello dell'avviso a rate, quindi le
+	 * etichette della scadenza hanno qui il loro significato: {@code scadenza} e {@code scadenza_tra} il termine nel
+	 * riquadro "Quanto e quando pagare", {@code scadenza_unica} e {@code scadenza_unica_tra} quello breve della banda
+	 * di pagamento.
+	 *
+	 */
+	public default AvvisoPagamentoInput toViolazioneBilingueInput(CdsViolation cdsViolation, LabelAvvisiProperties labelAvvisiProperties) {
+		Map<String, String> labelLinguaPrincipale = getLabelLingua(cdsViolation.getLanguage(), labelAvvisiProperties);
+		Map<String, String> labelLinguaSecondaria = getLabelLingua(cdsViolation.getSecondLanguage().getLanguage(), labelAvvisiProperties);
+
+		AvvisoPagamentoInput avvisoPagamentoInput = toViolazioneBilingueBase(cdsViolation);
+
+		Etichette etichette = getEtichette(labelLinguaPrincipale);
+		etichette.setOggettoDelPagamento(cdsViolation.getTitle());
+		impostaEtichetteViolazione(etichette, labelLinguaPrincipale);
+
+		Etichette etichetteLinguaSecondaria = getEtichette(labelLinguaSecondaria);
+		etichetteLinguaSecondaria.setOggettoDelPagamento(cdsViolation.getSecondLanguage().getTitle());
+		impostaEtichetteViolazione(etichetteLinguaSecondaria, labelLinguaSecondaria);
+
+		impostaLabelsCanaliDiPagamento(cdsViolation.getCreditor(), etichette, labelLinguaPrincipale, etichetteLinguaSecondaria, labelLinguaSecondaria);
+
+		AvvisoPagamentoInput.Etichette etichetteAvviso = new AvvisoPagamentoInput.Etichette();
+		etichetteAvviso.setItaliano(etichette);
+		etichetteAvviso.setTraduzione(etichetteLinguaSecondaria);
+		avvisoPagamentoInput.setEtichette(etichetteAvviso);
+
+		RataAvviso rataScontato = amountToRataV2(cdsViolation.getDiscountedAmount());
+		impostaScadenzeViolazione(rataScontato, LabelAvvisiCostanti.LABEL_VIOLAZIONE_CDS_SCADENZA_SCONTATO,
+				LabelAvvisiCostanti.LABEL_VIOLAZIONE_CDS_SCADENZA_SCONTATO_BANDA, labelLinguaPrincipale, labelLinguaSecondaria);
+		RataAvviso rataRidotto = amountToRataV2(cdsViolation.getReducedAmount());
+		impostaScadenzeViolazione(rataRidotto, LabelAvvisiCostanti.LABEL_VIOLAZIONE_CDS_SCADENZA_RIDOTTO,
+				LabelAvvisiCostanti.LABEL_VIOLAZIONE_CDS_SCADENZA_RIDOTTO_BANDA, labelLinguaPrincipale, labelLinguaSecondaria);
+
+		PaginaAvvisoDoppia pagina = new PaginaAvvisoDoppia();
+		pagina.getRata().add(rataScontato);
+		pagina.getRata().add(rataRidotto);
+
+		avvisoPagamentoInput.setPagine(new PagineAvviso());
+		avvisoPagamentoInput.getPagine().getSingolaOrDoppia().add(pagina);
+
+		return avvisoPagamentoInput;
+	}
+
+	public default void impostaEtichetteViolazione(Etichette etichette, Map<String, String> labelsLingua) {
+		etichette.setCdsImportoScontato(labelsLingua.get(LabelAvvisiCostanti.LABEL_VIOLAZIONE_CDS_IMPORTO_SCONTATO));
+		etichette.setCdsImportoRidotto(labelsLingua.get(LabelAvvisiCostanti.LABEL_VIOLAZIONE_CDS_IMPORTO_RIDOTTO));
+		etichette.setCdsCalcoloScadenzeTitolo(labelsLingua.get(LabelAvvisiCostanti.LABEL_VIOLAZIONE_CDS_CALCOLO_SCADENZE_TITOLO));
+		etichette.setCdsCalcoloScadenze(labelsLingua.get(LabelAvvisiCostanti.LABEL_VIOLAZIONE_CDS_CALCOLO_SCADENZE));
+		etichette.setCdsGiacenzaTitolo(labelsLingua.get(LabelAvvisiCostanti.LABEL_VIOLAZIONE_CDS_GIACENZA_TITOLO));
+		etichette.setCdsGiacenza(labelsLingua.get(LabelAvvisiCostanti.LABEL_VIOLAZIONE_CDS_GIACENZA));
+		etichette.setCdsScegliImporto(labelsLingua.get(LabelAvvisiCostanti.LABEL_VIOLAZIONE_CDS_SCEGLI_IMPORTO));
+		etichette.setCdsNotaImporto(labelsLingua.get(LabelAvvisiCostanti.LABEL_NOTA_IMPORTO));
+	}
+
+	public default void impostaScadenzeViolazione(RataAvviso rata, String labelScadenza, String labelScadenzaBanda,
+			Map<String, String> labelLinguaPrincipale, Map<String, String> labelLinguaSecondaria) {
+		rata.setScadenza(labelLinguaPrincipale.get(labelScadenza));
+		rata.setScadenzaTra(labelLinguaSecondaria.get(labelScadenza));
+		rata.setScadenzaUnica(labelLinguaPrincipale.get(labelScadenzaBanda));
+		rata.setScadenzaUnicaTra(labelLinguaSecondaria.get(labelScadenzaBanda));
+	}
+
+	@Mapping(target = "logoEnte", source="firstLogo", qualifiedByName = "mapFirstLogo")
+	@Mapping(target = "logoEnteSecondario", source="secondLogo", qualifiedByName = "mapSecondLogo")
+	@Mapping(target = "cfEnte", source="cdsViolation.creditor.fiscalCode")
+	@Mapping(target = "enteCreditore", source="cdsViolation.creditor.businessName")
+	@Mapping(target = "settoreEnte", source="cdsViolation.creditor.departmentName")
+	@Mapping(target = "infoEnte", source="cdsViolation.creditor", qualifiedByName = "mapInfoEnte")
+	@Mapping(target = "cbill", source="cdsViolation.creditor.cbillCode")
+	@Mapping(target = "cfDestinatario", source="cdsViolation.debtor.fiscalCode")
+	@Mapping(target = "nomeCognomeDestinatario", source="cdsViolation.debtor.fullName")
+	@Mapping(target = "indirizzoDestinatario1", source="cdsViolation.debtor.addressLine1")
+	@Mapping(target = "indirizzoDestinatario2", source="cdsViolation.debtor.addressLine2")
+	public AvvisoPagamentoInput toViolazioneBilingueBase(CdsViolation cdsViolation);
 
 	@Mapping(target = "importo", source="amount")
 	@Mapping(target = "data", source="dueDate", qualifiedByName = "mapData")

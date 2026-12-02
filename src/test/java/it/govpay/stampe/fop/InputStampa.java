@@ -11,7 +11,7 @@ import it.govpay.stampe.model.v1.RicevutaTelematicaInput;
 
 /**
  * Lettura dell'XML di input di un foglio, come lo prepara il servizio: il modello dipende dal foglio
- * (v2 per l'avviso bilingue, la ricevuta per {@code ricevuta.xsl}, v1 per gli altri) e l'oggetto e'
+ * (v2 per l'avviso bilingue e la violazione CdS bilingue, la ricevuta per {@code ricevuta.xsl}, v1 per gli altri) e l'oggetto e'
  * completato da {@link PreparazioneAvviso}. La radice resta quella dell'XML: AvvisoPagamentoInput,
  * ViolazioneInput per la violazione CdS, root per la ricevuta.
  */
@@ -20,13 +20,17 @@ final class InputStampa {
 	private InputStampa() {
 	}
 
+	private static boolean bilingue(String foglio) {
+		return "avviso-bilingue.xsl".equals(foglio) || "violazione-cds-bilingue.xsl".equals(foglio);
+	}
+
 	static JAXBContext contesto(String foglio) throws JAXBException {
-		return "avviso-bilingue.xsl".equals(foglio) ? JAXBContext.newInstance(it.govpay.stampe.model.v2.AvvisoPagamentoInput.class)
+		return bilingue(foglio) ? JAXBContext.newInstance(it.govpay.stampe.model.v2.AvvisoPagamentoInput.class)
 				: JAXBContext.newInstance(AvvisoPagamentoInput.class, RicevutaTelematicaInput.class);
 	}
 
 	static JAXBElement<?> leggi(String foglio, JAXBContext contesto, Source sorgente) throws JAXBException {
-		if ("avviso-bilingue.xsl".equals(foglio)) {
+		if (bilingue(foglio)) {
 			JAXBElement<it.govpay.stampe.model.v2.AvvisoPagamentoInput> v2 = contesto.createUnmarshaller()
 					.unmarshal(sorgente, it.govpay.stampe.model.v2.AvvisoPagamentoInput.class);
 			PreparazioneAvviso.completa(v2.getValue());

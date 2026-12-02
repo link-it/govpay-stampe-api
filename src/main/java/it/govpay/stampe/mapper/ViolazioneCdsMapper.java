@@ -39,31 +39,35 @@ public interface ViolazioneCdsMapper extends BaseAvvisoMapper{
 		Amount discountedAmount = cdsViolation.getDiscountedAmount();
 		RataAvviso rataScontato = amountToRata(discountedAmount, postal, avvisoPagamentoInput,cdsViolation.getCreditor());
 		rataScontato.setTipo(Costanti.TIPO_RATA_SCONTATO);
-		rataScontato.setImportoScontato(rataScontato.getImporto());
-		// properties per completare la doppia pagina
-		rataScontato.setCodiceAvviso2(rataRidotto.getCodiceAvviso());
-		rataScontato.setQrCode2(rataRidotto.getQrCode());
-		rataScontato.setImportoRidotto(rataRidotto.getImporto());
+
+		// label da leggere da properties
+		avvisoPagamentoInput.setScadenzaRidotto(labelItaliano.get(LabelAvvisiCostanti.LABEL_VIOLAZIONE_CDS_SCADENZA_RIDOTTO));
+		avvisoPagamentoInput.setScadenzaScontato(labelItaliano.get(LabelAvvisiCostanti.LABEL_VIOLAZIONE_CDS_SCADENZA_SCONTATO));
 
 		avvisoPagamentoInput.setPagine(new PagineAvviso());
 
-		
-		if(postal.booleanValue()) { // avviso postale
+		if(postal.booleanValue()) { // avviso postale: una pagina per importo, ciascuna con il proprio bollettino
 
+			// ogni pagina riporta entrambi gli importi; il tipo della rata indica quello della pagina
+			rataRidotto.setImportoRidotto(rataRidotto.getImporto());
+			rataRidotto.setImportoScontato(rataScontato.getImporto());
 			PaginaAvvisoSingola pagina1 = new PaginaAvvisoSingola();
 			pagina1.setRata(rataRidotto);
 			avvisoPagamentoInput.getPagine().getSingolaOrDoppiaOrTripla().add(pagina1);
 
+			rataScontato.setImportoScontato(rataScontato.getImporto());
+			rataScontato.setImportoRidotto(rataRidotto.getImporto());
 			PaginaAvvisoSingola pagina2 = new PaginaAvvisoSingola();
 			pagina2.setRata(rataScontato);
 			avvisoPagamentoInput.getPagine().getSingolaOrDoppiaOrTripla().add(pagina2);
 
 		} else {
 
-			// label da leggere da properties
-			avvisoPagamentoInput.setScadenzaRidotto(labelItaliano.get(LabelAvvisiCostanti.LABEL_VIOLAZIONE_CDS_SCADENZA_RIDOTTO));
-			avvisoPagamentoInput.setScadenzaScontato(labelItaliano.get(LabelAvvisiCostanti.LABEL_VIOLAZIONE_CDS_SCADENZA_SCONTATO));
-
+			rataScontato.setImportoScontato(rataScontato.getImporto());
+			// properties per completare la doppia pagina
+			rataScontato.setCodiceAvviso2(rataRidotto.getCodiceAvviso());
+			rataScontato.setQrCode2(rataRidotto.getQrCode());
+			rataScontato.setImportoRidotto(rataRidotto.getImporto());
 
 			PaginaAvvisoSingola pagina = new PaginaAvvisoSingola();
 			pagina.setRata(rataScontato);

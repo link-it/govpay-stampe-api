@@ -62,6 +62,15 @@
 			<xsd:element name="codice_avviso" type="xsd:string"/>
 			<xsd:element name="codice_fiscale_ente" type="xsd:string"/>
 			<xsd:element name="oggetto_del_pagamento" type="xsd:string"/>
+			<!-- Testi dell'avviso di violazione del codice della strada bilingue: solo per quel layout -->
+			<xsd:element name="cds_importo_scontato" type="xsd:string" minOccurs="0"/>
+			<xsd:element name="cds_importo_ridotto" type="xsd:string" minOccurs="0"/>
+			<xsd:element name="cds_calcolo_scadenze_titolo" type="xsd:string" minOccurs="0"/>
+			<xsd:element name="cds_calcolo_scadenze" type="xsd:string" minOccurs="0"/>
+			<xsd:element name="cds_giacenza_titolo" type="xsd:string" minOccurs="0"/>
+			<xsd:element name="cds_giacenza" type="xsd:string" minOccurs="0"/>
+			<xsd:element name="cds_scegli_importo" type="xsd:string" minOccurs="0"/>
+			<xsd:element name="cds_nota_importo" type="xsd:string" minOccurs="0"/>
 		</xsd:sequence>
 	</xsd:complexType>
 	

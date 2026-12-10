@@ -40,17 +40,23 @@ Rilascio del 2026-07-15.
 - **Avviso:** `first_logo` e `second_logo` accettano i byte dell'immagine e, per
   compatibilità, anche la forma usata finora (la URI data codificata in base64).
 
-### 💳 Opzioni di pagamento alternative
+### 🚦 Violazione del Codice della Strada
 
-- Nuovo campo `options` dell'avviso standard: due o più modi alternativi di pagare la
-  stessa posizione (per esempio tutto subito oppure a rate) nello stesso PDF, ognuno
-  sulle sue pagine. Non si può usare con `full`, `instalments` o `reduced_payments`
-  del documento, né con l'avviso bilingue: in questi casi, e con una sola opzione, la
-  richiesta risponde `422` (PR #44).
-- **Avviso postale con più pagine** (opzioni, soglie, violazione del Codice della
-  Strada): gli IBAN devono avere tutti lo stesso intestatario, perché la stampa ne usa
-  uno solo per il documento. Prima l'avviso veniva stampato con l'intestatario
-  dell'ultimo IBAN su tutte le pagine; ora la richiesta risponde `422`.
+- **Avviso bilingue** italiano e tedesco: con `second_language` l'avviso ha una
+  pagina con le due bande di pagamento, importo scontato e ridotto. `language` deve
+  essere `it` e `second_language.language` `de`; non è disponibile con il bollettino
+  postale e la causale non può superare 110 caratteri per lingua: negli altri casi la
+  richiesta risponde `422` (issue #76).
+- **Avviso postale:** due pagine, ciascuna con importo scontato e ridotto e le
+  diciture della violazione. Prima le due pagine erano stampate come rate uniche,
+  senza diciture, con "Puoi pagare per intero oppure in 1 rate." (issue #73).
+
+### 📮 Avviso postale con più pagine
+
+- Con soglie o violazione del Codice della Strada gli IBAN devono avere tutti lo
+  stesso intestatario, perché la stampa ne usa uno solo per il documento. Prima
+  l'avviso veniva stampato con l'intestatario dell'ultimo IBAN su tutte le pagine;
+  ora la richiesta risponde `422`.
 
 ### 📝 Testi e grafica della specifica pagoPA 3.5
 
@@ -89,6 +95,16 @@ Rilascio del 2026-07-15.
   sloveno (prima "v 30 dnevi" / "po 60 dnevi") (issue #66).
 - Avviso bilingue: i testi della seconda lingua sono in grigio `#7C7C7B`, il
   grigio della specifica, al posto di `#999999` (issue #46).
+- Avviso bilingue con soglie e `due_date`: la soglia resta "entro / oltre N giorni"
+  in entrambe le lingue; prima diventava "Entro il <data>", anche per una soglia
+  OLTRE. Con soglie e senza rata unica l'avviso ha la pagina principale e la nota
+  sull'importo (issue #76).
+- Avviso bilingue con seconda lingua inglese o francese: etichette `en` e `fr`.
+  Prima la richiesta, ammessa dal contratto, rispondeva `400` («Label non
+  disponibili per la lingua») (issue #76).
+- Avviso bilingue a rate: titoli delle pagine delle rate corretti in tedesco
+  ("Rate 2 und 3" invece di "Bewerten sie 2 und 3") e sloveno ("Obroka 1 in 2"
+  invece di "Obroka 1 e 2") (issue #76).
 
 ### 🔒 Sicurezza
 

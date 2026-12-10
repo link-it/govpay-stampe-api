@@ -27,6 +27,7 @@ import it.govpay.stampe.model.v1.AvvisoPagamentoInput;
 import it.govpay.stampe.service.AvvisoBilingueService;
 import it.govpay.stampe.service.AvvisoPostaleService;
 import it.govpay.stampe.service.AvvisoSempliceService;
+import it.govpay.stampe.service.ViolazioneCdsBilingueService;
 import it.govpay.stampe.service.ViolazioneCdsService;
 import it.govpay.stampe.validator.SemanticValidator;
 
@@ -45,6 +46,8 @@ public class PaymentNoticeController implements PaymentNoticeApi {
 
 	private final ViolazioneCdsService violazioneCdsService;
 
+	private final ViolazioneCdsBilingueService violazioneCdsBilingueService;
+
 	private final AvvisoSempliceService avvisoSempliceService;
 
 	private final AvvisoPostaleService avvisoPostaleService;
@@ -59,6 +62,7 @@ public class PaymentNoticeController implements PaymentNoticeApi {
 			AvvisoPagamentoMapperImpl avvisoPagamentoMapper,
 			AvvisoPagamentoBilingueMapperImpl avvisoPagamentoBilingueMapper,
 			ViolazioneCdsService violazioneCdsService,
+			ViolazioneCdsBilingueService violazioneCdsBilingueService,
 			AvvisoSempliceService avvisoSempliceService,
 			AvvisoPostaleService avvisoPostaleService,
 			AvvisoBilingueService avvisoBilingueService,
@@ -68,6 +72,7 @@ public class PaymentNoticeController implements PaymentNoticeApi {
 		this.avvisoPagamentoMapper = avvisoPagamentoMapper;
 		this.avvisoPagamentoBilingueMapper = avvisoPagamentoBilingueMapper;
 		this.violazioneCdsService = violazioneCdsService;
+		this.violazioneCdsBilingueService = violazioneCdsBilingueService;
 		this.avvisoSempliceService = avvisoSempliceService;
 		this.avvisoPostaleService = avvisoPostaleService;
 		this.avvisoBilingueService = avvisoBilingueService;
@@ -84,17 +89,20 @@ public class PaymentNoticeController implements PaymentNoticeApi {
 		// calcolare il nome prima della conversione l'algoritmo attuale elimina le rate inserite nell'input jasper
 		String nomePdf = this.violazioneCdsMapper.nomePdf(cdsViolation);
 
-		AvvisoPagamentoInput avvisoPagamentoInput = this.violazioneCdsMapper.toViolazioneAvvisoPagamentoInput(cdsViolation, this.labelAvvisiProperties);
-
-		logger.debug("Conversione CdsViolation in AvvisoPagamentoInput completata, generazione del pdf...");
-
 		byte[] creaAvviso = null;
-		if(avvisoPagamentoInput.getDiPoste() != null) {
-			logger.debug("Conversione CdsViolation in AvvisoPagamentoInput completata, generazione del pdf con bollettino postale...");
-			creaAvviso = this.avvisoPostaleService.creaAvviso(avvisoPagamentoInput);
-		} else {
-			logger.debug("Conversione CdsViolation in AvvisoPagamentoInput completata, generazione del pdf senza bollettino postale...");
+		if(cdsViolation.getSecondLanguage() == null) {
+			AvvisoPagamentoInput avvisoPagamentoInput = this.violazioneCdsMapper.toViolazioneAvvisoPagamentoInput(cdsViolation, this.labelAvvisiProperties);
+
+			logger.debug("Conversione CdsViolation in AvvisoPagamentoInput completata, generazione del pdf...");
+
+			// con e senza bollettino postale la violazione usa i suoi layout (ridotto e scontato)
 			creaAvviso = this.violazioneCdsService.creaAvviso(avvisoPagamentoInput);
+		} else {
+			it.govpay.stampe.model.v2.AvvisoPagamentoInput avvisoPagamentoInput = this.avvisoPagamentoBilingueMapper.toViolazioneBilingueInput(cdsViolation, this.labelAvvisiProperties);
+
+			logger.debug("Conversione CdsViolation in AvvisoPagamentoInput completata, generazione del pdf bilingue...");
+
+			creaAvviso = this.violazioneCdsBilingueService.creaAvviso(avvisoPagamentoInput);
 		}
 
 		logger.debug("Generazione del pdf [{}] completata.", nomePdf);

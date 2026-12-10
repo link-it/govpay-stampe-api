@@ -1,3 +1,22 @@
+2026-12-10  Giuliano Pintori <pintori@link.it>
+
+	* [Stampe] Avviso bilingue e violazione del codice della strada: stampe
+	errate o non prodotte (issue #76 e #73, porting della PR #78 del ramo
+	3.11.x).
+	Avviso bilingue: le soglie con due_date restano "entro / oltre N giorni"
+	in entrambe le lingue, invece di "Entro il <data>"; con soglie e senza
+	rata unica la pagina principale e la nota sull'importo ci sono; le
+	seconde lingue en e fr hanno le loro etichette, invece del 400 "Label
+	non disponibili per la lingua"; corretti i titoli delle pagine delle rate
+	in de ("Rate 2 und 3") e sl ("Obroka 1 in 2").
+	Violazione del codice della strada: nuovo avviso bilingue italiano e
+	tedesco con second_language, in una pagina con le due bande di pagamento
+	(422 con postal, con altre lingue o con causale oltre 110 caratteri per
+	lingua); l'avviso postale ha due pagine, ciascuna con importo scontato e
+	ridotto, invece di due rate uniche senza diciture.
+	Rimosso il campo options di PaymentNotice, mai rilasciato in una
+	versione stabile e non usato dai chiamanti della linea 3.10.
+
 2026-12-09  Giuliano Pintori <pintori@link.it>
 
 	* [Build] Correzione: le release usano il token automatico del workflow

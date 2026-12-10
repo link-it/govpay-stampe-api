@@ -8,8 +8,8 @@ e riproducono la loro impaginazione al punto.
 
 | File | Contenuto |
 | --- | --- |
-| `avviso-semplice.xsl`, `avviso-postale.xsl`, `violazione-cds.xsl`, `ricevuta.xsl`, `avviso-bilingue.xsl` | fogli principali, uno per tipo di stampa: pagina A4 e scelta del layout per ogni pagina dell'XML |
-| `RataUnica.xsl`, `DoppiaRata.xsl`, `TriplaRata.xsl`, `RataMultipla.xsl`, `*Postale.xsl`, `*V2.xsl`, `Sanzione.xsl`, `RicevutaMae*.xsl` | layout di una pagina, o del riquadro di una rata (`*Formato*`, `Bollettino*`); l'intestazione dice da dove sono chiamati e qual è il nodo di contesto |
+| `avviso-semplice.xsl`, `avviso-postale.xsl`, `violazione-cds.xsl`, `violazione-cds-bilingue.xsl`, `ricevuta.xsl`, `avviso-bilingue.xsl` | fogli principali, uno per tipo di stampa: pagina A4 e scelta del layout per ogni pagina dell'XML |
+| `RataUnica.xsl`, `DoppiaRata.xsl`, `TriplaRata.xsl`, `RataMultipla.xsl`, `*Postale.xsl`, `*V2.xsl`, `Sanzione.xsl`, `RidottoScontato.xsl`, `ViolazioneBilingue.xsl`, `RicevutaMae*.xsl` | layout di una pagina, o del riquadro di una rata (`*Formato*`, `Bollettino*`); l'intestazione dice da dove sono chiamati e qual è il nodo di contesto |
 | `comune.xsl` | template condivisi: `intestazione-pagopa`, `testo-a-capo`, `logo`, `importo`, `data-uri`, `markup`, `parte-etichetta`, `giorni`, `codice`, `canali-digitali` (frase "oppure sul sito di <ente>" della sezione "Dove pagare") |
 | `icone/*.svg` | icone (logo pagoPA, Poste, canali di pagamento, forbici, ...), lette da `classpath:/fop/icone/<nome>.svg` |
 | `fop.xconf` | configurazione di FOP: font e opzioni di impaginazione |
@@ -261,11 +261,16 @@ mvn test -Dtest=PrototipoFopTest -Dprototipo.run=$PWD/pdf-riferimento/run-202610
 - **Cache:** `FopFactory` (configurazione, font e immagini) è unica; i fogli XSLT compilati sono in cache e si compilano all'avvio.
 - **Classpath:** fogli, configurazione, font e icone vengono letti solo dal classpath (font e icone come `classpath:/...`), quindi funzionano da `target/classes`, dal jar eseguibile e dal war. Ogni altra risorsa esterna viene rifiutata.
 
-I layout `RidottoScontato`, e postale con pagine multiple, non sono stati migrati da Jasper: il mapper
-non li produce.
+Il layout postale con pagine multiple non e' stato migrato da Jasper: il mapper non lo produce.
+
+`ViolazioneBilingue.xsl` (violazione del codice della strada in italiano e tedesco, senza bollettino) e' scritto per FOP, senza un
+modello Jasper di partenza. Posiziona ogni blocco in modo assoluto e ricava la quota di quelli sottostanti dal numero di righe dei testi
+variabili (`tj:righe`, `tj:numeroRighe`), cosi' le due bande di pagamento restano in pagina. Usa il modello v2 (`etichette/italiano` e
+`etichette/traduzione`); la causale e' per intero nella testata, in ciascuna lingua, e nelle bande e' troncata alle righe disponibili.
 
 Test:
 - `UC_12_MotoreFopTest`: motore usato, riconosciuto dal Producer del PDF;
 - `MotoreFopCodiciTest`: QR code e DataMatrix letti dalla pagina resa da FOP come immagine, con formato (versione, correzione, moduli);
 - `TestoFopGeometriaTest`: interlinea, padding e allungamento dei testi;
+- `ViolazioneCdsPostaleTestoTest`, `ViolazioneCdsBilingueTestoTest`: testo delle pagine della violazione con bollettino postale e bilingue;
 - `RegressioneLayoutTest`: regressione dei layout.

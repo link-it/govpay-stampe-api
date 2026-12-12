@@ -2,7 +2,11 @@
 
 ## v2.0.1
 
-Rilascio del 2026-07-15.
+Rilascio del 2026-12-12, per la linea GovPay 3.10.
+
+Le stampe passano da JasperReports ad Apache FOP con lo stesso aspetto, i testi
+seguono la specifica pagoPA 3.5 e l'avviso bilingue è corretto in più punti.
+Attenzione ai loghi della ricevuta, che cambiano formato (vedi sotto).
 
 ### 🖨️ Stampa con Apache FOP
 
@@ -105,27 +109,61 @@ Rilascio del 2026-07-15.
 - Avviso bilingue a rate: titoli delle pagine delle rate corretti in tedesco
   ("Rate 2 und 3" invece di "Bewerten sie 2 und 3") e sloveno ("Obroka 1 in 2"
   invece di "Obroka 1 e 2") (issue #76).
+- Avviso bilingue senza `due_date` su una rata o sulla rata unica: si stampa solo
+  il nome della rata ("Rata 1 · Obrok st. 1", "Rata unica · Enkratni obrok"),
+  come nell'avviso solo italiano. Prima restavano etichette come "Rata 1 entro il"
+  senza data e nel bollettino il numero della rata compariva due volte (issue #71).
+- Avviso bilingue: bollettino postale, nota 3, scadenze delle rate e nota
+  sull'importo valorizzati correttamente nelle due lingue. Nuovo campo opzionale
+  `informativa_importo` in `NoticeMetadata`: se valorizzato sostituisce il testo
+  standard della nota sull'importo, con la stringa vuota la nota non si stampa
+  (issue #34).
+
+### 🔌 API
+
+- Errori del client in formato `application/problem+json`: un path inesistente
+  risponde `404`, un metodo non supportato `405` con l'header `Allow`, un
+  `Content-Type` non supportato `415` invece di `400`.
+- Ogni risposta porta un transaction id generato dal servizio e un correlation id
+  letto da `X-Correlation-ID` o `X-Request-ID` (generato se assente). Entrambi
+  compaiono nel log, così una stampa si collega alla richiesta del componente
+  chiamante.
 
 ### 🔒 Sicurezza
 
 - Rimossa la suppression OWASP di **CVE-2026-6009** (JasperReports): la libreria
-  non è più tra le dipendenze.
+  non è più tra le dipendenze, e la scansione dell'immagine non ha più eccezioni.
+- Swagger UI alla versione di govpay-bom (5.36.0), con le correzioni di DOMPurify
+  (issue #51).
+- Pipeline: scansione dell'immagine Docker con Trivy e Grype (issue #40) e
+  caricamento dell'SBOM su Dependency-Track.
 
 ### 🐳 Docker
 
 - Runtime delle immagini Docker portato a **JDK 25** (solo runtime; il target di
   compilazione resta Java 21, build e CI invariati). Base image aggiornata da
   `eclipse-temurin:21-jre-alpine` a `eclipse-temurin:25-jre-alpine` in
-  `docker/govpay-stampe/Dockerfile.github` e `Dockerfile.daFile`; in
-  `container/Dockerfile` aggiornato il `COPY` del JDK a `eclipse-temurin:25`.
-- Verifica su **OpenJDK 25.0.3 LTS**: avvio applicazione OK (Spring Boot 4 /
-  Tomcat 11, actuator health `UP`) ed esecuzione dell'intera suite di test su
-  JRE 25 (185/185), inclusa la generazione dei PDF (JasperReports/Batik/AWT).
+  `docker/govpay-stampe/Dockerfile.github` e `Dockerfile.daFile`.
+- Rimosso `container/Dockerfile` (base rockylinux), che la pipeline non costruiva
+  né distribuiva.
+- Tolte dai Dockerfile `LOGGING_DIRECTORYPATH` e `LOGGING_FILEPREFIX`, che nessun
+  componente leggeva: il file di log resta definito da `LOGGING_FILE_NAME`.
+  L'entrypoint non scrive più tracing e stderr della JVM in
+  `/tmp/entrypoint_debug.log`: lo stderr torna in `docker logs`.
+- `docker-compose.yml` pubblica la porta 10003 del servizio invece della 8080.
 
 ### 📈 Osservabilità
 
 - Aggiunta la dipendenza `micrometer-registry-prometheus`: esposto l'endpoint di
   scrape Prometheus `/actuator/prometheus`.
+- Esposti via web solo gli endpoint actuator `health` e `prometheus`, configurabili
+  con `MANAGEMENT_ENDPOINTS`; istogrammi e bucket espliciti (100 ms - 5 s) per le
+  latenze delle richieste e tag comune `application=govpay-stampe-api`.
+
+### ⚙️ Configurazione
+
+- Tolta `spring.jackson.default-property-inclusion=non_null` da
+  `application.properties`: era senza effetto, il JSON prodotto non cambia.
 
 ### 📋 Artefatti rilasciati
 
@@ -137,8 +175,9 @@ Rilascio del 2026-07-15.
 ### 🔧 Compatibilità
 
 - Runtime Docker: JDK 25 (LTS) — target di compilazione: JDK 21
-- Spring Boot 4.1.0 / Spring Framework 7.0.8 / Jackson 3
-- Parent BOM: `org.gov4j.govpay:govpay-bom:2.0.2`
+- Spring Boot 4.1.3 / Spring Framework 7.0.11 / Jackson 3
+- Parent BOM: `org.gov4j.govpay:govpay-bom:2.0.6`
+- `govpay-common` 2.0.5
 
 ---
 

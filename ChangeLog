@@ -1,5 +1,8 @@
 2026-12-12  Giuliano Pintori <pintori@link.it>
 
+	* [Release] Avanzata la versione del progetto da 2.0.1-SNAPSHOT a 2.0.1.
+	File aggiornati: pom.xml, ChangeLog, RELEASE_NOTES.md.
+
 	* [Qualita' del codice] Segnalazioni Sonar e SpotBugs prima del rilascio
 	2.0.1, senza effetti sulle stampe (hash di RegressioneLayoutTest
 	invariati).
@@ -125,6 +128,10 @@
 	Verifica: avvisi bilingui de e sl con due soglie a 5 giorni senza
 	due_date, normali e postali: scadenze nuove nelle schede e nei
 	bollettini, nei margini; hash di RegressioneLayoutTest invariati.
+
+2026-11-09  Giuliano Pintori <pintori@link.it>
+
+	* [Build] Pipeline attiva anche sui rami di linea 3.10.x e 3.11.x.
 
 2026-11-08  Giuliano Pintori <pintori@link.it>
 
@@ -255,6 +262,10 @@
 	CVE-2026-6009): la scansione dell'immagine e' a zero senza eccezioni.
 	Tolto MotoreFop.fo, usato solo da PrototipoFopTest.
 
+2026-11-01  Giuliano Pintori <pintori@link.it>
+
+	* [Build] Aggiornata sonarqube-scan-action alla v8.
+
 2026-10-30  Giuliano Pintori <pintori@link.it>
 
 	* [Stampe] QR code e DataMatrix secondo le specifiche pagoPA e Poste (#37).
@@ -268,6 +279,36 @@
 	bollettino bilingue a rata unica il codice fiscale dell'ente e' piu'
 	stretto di 4 pt. Contenuto dei codici invariato; il resto delle stampe
 	e' identico.
+
+	* [API] Errori del client in formato problem+json: un path inesistente
+	risponde 404, un metodo non supportato 405 con l'header Allow, un
+	Content-Type non supportato 415 invece di 400. Prima il gestore degli
+	errori falliva (WARN con stack trace a ogni richiesta) e la risposta
+	usciva dal gestore di default di Spring Boot.
+
+	* [Configurazione] Tolta spring.jackson.default-property-inclusion=non_null
+	da application.properties: era senza effetto, perche' il mapper
+	configurato in Application include anche i campi nulli. README
+	corretto di conseguenza.
+
+	* [Docker] Tolte LOGGING_DIRECTORYPATH e LOGGING_FILEPREFIX dai
+	Dockerfile: nessun componente le legge, il file di log resta definito da
+	LOGGING_FILE_NAME. L'entrypoint non scrive piu' il tracing dei comandi e
+	lo stderr della JVM in /tmp/entrypoint_debug.log: lo stderr torna a
+	docker logs. docker-compose.yml pubblica la porta 10003 del servizio, e
+	non piu' la 8080, e non espone piu' tutti gli endpoint actuator;
+	DOCKER.md corretto (endpoint, Dockerfile.daFile, scan_image.sh).
+
+	* [Build] pom: tolti gli override di versione piu' vecchi di govpay-bom
+	(openapi-generator 6.6.0 al posto della 7.26.0 del BOM, versioni di
+	plugin non usate) e l'esecuzione OWASP duplicata del progetto: resta
+	quella del BOM, che si disattiva con -Dowasp.phase=none. Con
+	openapi-generator 7 le costanti di ReceiptVersion prendono il nome del
+	valore (SANP_230 invece di _230). Workflow: tolti i flag OWASP senza
+	effetto sulla configurazione di govpay-bom.
+
+	* [Documentazione] README allineato al modello comune dei progetti
+	GovPay; aggiunto il file LICENSE (GPLv3).
 
 2026-10-29  Giuliano Pintori <pintori@link.it>
 
@@ -424,6 +465,20 @@
 	TriBandV2 come parametro, ignorato da AvvisoPagamentoV2: rimossi il campo,
 	il parametro e la costante TRIBAND_TEMPLATE_JASPER_V2.
 
+2026-10-12  Giuliano Pintori <pintori@link.it>
+
+	* [API] Ricevuta: gli importi possono valere 0 (minimum 0 invece di 0.01
+	nella specifica OpenAPI).
+
+2026-10-01  Giuliano Pintori <pintori@link.it>
+
+	* [Stampe] Avviso bilingue: campi del modello v2 non valorizzati o
+	valorizzati in modo errato (issue #34): bollettino postale, nota_3,
+	scadenza_unica_tra delle rate e nota sull'importo tra lingua principale
+	e seconda lingua. Nuovo campo opzionale informativa_importo in
+	NoticeMetadata: se valorizzato sostituisce il testo standard della nota
+	sull'importo, con la stringa vuota la nota viene omessa.
+
 2026-09-24  Giuliano Pintori <pintori@link.it>
 
 	* [Logging] Transaction ID e Correlation ID (BP-LOG-3).
@@ -532,6 +587,20 @@
 	richiesta con lingua principale o secondaria senza label configurate
 	restituisca 400 Bad Request anziche' un errore interno.
 
+2026-08-25  Giuliano Pintori <pintori@link.it>
+
+	* [Build] CI: versioni SNAPSHOT su main e immagine Docker di sviluppo
+	(#29). Il pom passa da 2.0.1 a 2.0.1-SNAPSHOT, perche' la 2.0.1 non era
+	stata rilasciata. Nuovo job docker-dev, che per una versione SNAPSHOT
+	pubblica linkitaly/govpay-stampe-api-dev, separata dalle immagini
+	rilasciate.
+
+2026-08-03  Giuliano Pintori <pintori@link.it>
+
+	* [Metriche] Bucket espliciti per le latenze delle richieste
+	(management.metrics.distribution.slo.http.server.requests=100ms,500ms,1s,2s,5s),
+	vicini alla soglia SLA pagoPA di 2 secondi.
+
 2026-07-26  Giuliano Pintori <pintori@link.it>
 
 	* [Sicurezza]
@@ -547,6 +616,13 @@
 
 	* [Build]
 	Aggiornato parent govpay-bom alla versione 2.0.4-SNAPSHOT.
+
+2026-07-17  Giuliano Pintori <pintori@link.it>
+
+	* [Metriche] Esposti via web i soli endpoint actuator health e
+	prometheus (management.endpoints.web.exposure.include), con istogrammi
+	delle latenze delle richieste e il tag comune
+	application=govpay-stampe-api. Nuovo PrometheusScrapeIntegrationTest.
 
 2026-07-15  Giuliano Pintori <pintori@link.it>
 

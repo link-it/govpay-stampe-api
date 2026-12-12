@@ -29,6 +29,7 @@ import javax.xml.parsers.ParserConfigurationException;
 
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
+import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
 /**
@@ -50,6 +51,8 @@ public final class TestoFop {
 	private static final FontRenderContext FRC = new FontRenderContext(null, true, true);
 	private static final Map<String, Font> FONT = new ConcurrentHashMap<>();
 	private static final String NS_FO = "http://www.w3.org/1999/XSL/Format";
+	private static final String TITILLIUM = "TitilliumWeb";
+	private static final String COLOR = "color";
 
 	/**
 	 * File delle famiglie di font, come nell'estensione dei font dei template Jasper: normale, grassetto,
@@ -57,7 +60,7 @@ public final class TestoFop {
 	 * corsivo senza cambiare la larghezza.
 	 */
 	private static final Map<String, String[]> FAMIGLIE = Map.of(
-			"TitilliumWeb", new String[] { "TitilliumWeb-Regular.ttf", "TitilliumWeb-SemiBold.ttf", "TitilliumWeb-Italic.ttf", "TitilliumWeb-SemiBoldItalic.ttf" },
+			TITILLIUM, new String[] { "TitilliumWeb-Regular.ttf", "TitilliumWeb-SemiBold.ttf", "TitilliumWeb-Italic.ttf", "TitilliumWeb-SemiBoldItalic.ttf" },
 			"TitilliumWeb-Bold", new String[] { "TitilliumWeb-Bold.ttf", null, null, null },
 			"TitilliumWeb-Black", new String[] { "TitilliumWeb-Black.ttf", null, null, null },
 			"RobotoMono", new String[] { "RobotoMono-Regular.ttf", "RobotoMono-Bold.ttf", "RobotoMono-Italic.ttf", "RobotoMono-BoldItalic.ttf" },
@@ -70,20 +73,24 @@ public final class TestoFop {
 	 * ({@link #paddingTesto}). Uguali per tutte le varianti della famiglia.
 	 */
 	private static final Map<String, double[]> METRICHE = Map.of(
-			"TitilliumWeb", new double[] { 1.133, 0.388, 1.772 },
+			TITILLIUM, new double[] { 1.133, 0.388, 1.772 },
 			"RobotoMono", new double[] { 1.0479, 0.2711, 1.551 });
 
-	private static final Pattern TAG =Pattern.compile("<(/?)([a-zA-Z]+)([^>]*?)(/?)>");
-	private static final Pattern ATTRIBUTO = Pattern.compile("([a-zA-Z-]+)\\s*=\\s*\"([^\"]*)\"");
+	/** Tag: chiusura, nome e attributi; un tag autochiuso ha gli attributi che finiscono con '/'. */
+	private static final Pattern TAG = Pattern.compile("<(/?+)([a-zA-Z]++)([^>]*+)>");
 	private static final Pattern ENTITA = Pattern.compile("&(#\\d+|#x[0-9a-fA-F]+|amp|lt|gt|quot|apos|nbsp);");
 
 	/** Stile di un tratto di testo. */
 	private record Stile(String famiglia, boolean grassetto, boolean corsivo, double corpo, String colore) {
 
 		Font font() {
-			String[] file = FAMIGLIE.getOrDefault(this.famiglia, FAMIGLIE.get("TitilliumWeb"));
+			String[] file = FAMIGLIE.getOrDefault(this.famiglia, FAMIGLIE.get(TITILLIUM));
 			int variante = (this.grassetto ? 1 : 0) + (this.corsivo ? 2 : 0);
-			String scelto = file[variante] != null ? file[variante] : file[this.grassetto ? 1 : 0] != null ? file[this.grassetto ? 1 : 0] : file[0];
+			String scelto = file[variante];
+			if (scelto == null) {
+				int ripiego = this.grassetto ? 1 : 0;
+				scelto = file[file[ripiego] != null ? ripiego : 0];
+			}
 			return FONT.computeIfAbsent(scelto, TestoFop::carica).deriveFont((float) this.corpo);
 		}
 	}
@@ -274,10 +281,10 @@ public final class TestoFop {
 	 * layout usa lo stesso font.
 	 */
 	private static Stile stileBlocco(Stile base) {
-		if (!base.famiglia().startsWith("TitilliumWeb")) {
+		if (!base.famiglia().startsWith(TITILLIUM)) {
 			return base;
 		}
-		return new Stile("TitilliumWeb", false, false, base.corpo(), base.colore());
+		return new Stile(TITILLIUM, false, false, base.corpo(), base.colore());
 	}
 
 	/** Tratti del testo con il markup di Jasper: style, font, b, i, span, br e le entita'. */
@@ -297,7 +304,7 @@ public final class TestoFop {
 				if (pila.size() > 1) {
 					pila.pop();
 				}
-			} else if (m.group(4).isEmpty()) {
+			} else if (!m.group(3).endsWith("/")) {
 				pila.push(apri(pila.peek(), nome, m.group(3)));
 			}
 		}
@@ -314,11 +321,7 @@ public final class TestoFop {
 
 	/** Stile dentro un tag: i tag sconosciuti mantengono lo stile corrente. */
 	private static Stile apri(Stile s, String nome, String attributi) {
-		Map<String, String> a = new java.util.HashMap<>();
-		Matcher m = ATTRIBUTO.matcher(attributi);
-		while (m.find()) {
-			a.put(m.group(1), m.group(2));
-		}
+		Map<String, String> a = attributi(attributi);
 		String famiglia = s.famiglia();
 		boolean grassetto = s.grassetto();
 		boolean corsivo = s.corsivo();
@@ -337,21 +340,77 @@ public final class TestoFop {
 		case "font" -> {
 			famiglia = a.getOrDefault("face", famiglia);
 			corpo = a.containsKey("size") ? Double.parseDouble(a.get("size")) : corpo;
-			colore = a.getOrDefault("color", colore);
+			colore = a.getOrDefault(COLOR, colore);
 		}
-		case "span" -> {
-			for (String regola : a.getOrDefault("style", "").split(";")) {
-				String[] kv = regola.split(":", 2);
-				if (kv.length == 2 && kv[0].trim().equalsIgnoreCase("color")) {
-					colore = kv[1].trim();
-				}
-			}
-		}
+		case "span" -> colore = coloreStile(a.getOrDefault("style", ""), colore);
 		default -> {
 			// tag senza effetto sullo stile
 		}
 		}
 		return new Stile(famiglia, grassetto, corsivo, corpo, colore);
+	}
+
+	/** Il colore di un attributo style CSS ("color: #RRGGBB"), l'ultimo indicato; altrimenti quello corrente. */
+	private static String coloreStile(String style, String colore) {
+		String risultato = colore;
+		for (String regola : style.split(";")) {
+			String[] kv = regola.split(":", 2);
+			if (kv.length == 2 && kv[0].trim().equalsIgnoreCase(COLOR)) {
+				risultato = kv[1].trim();
+			}
+		}
+		return risultato;
+	}
+
+	/**
+	 * Attributi di un tag nella forma nome="valore", con spazi ammessi attorno a '='. Il nome e' fatto di
+	 * lettere e '-' e comincia dopo un carattere che non puo' farne parte. Scansione lineare al posto di
+	 * un'espressione regolare (java:S8786).
+	 */
+	static Map<String, String> attributi(String testo) {
+		Map<String, String> a = new java.util.HashMap<>();
+		int i = 0;
+		while (i < testo.length()) {
+			if (!carattereNome(testo.charAt(i))) {
+				i++;
+				continue;
+			}
+			int inizio = i;
+			while (i < testo.length() && carattereNome(testo.charAt(i))) {
+				i++;
+			}
+			int fine = fineValore(testo, i);
+			if (fine > 0) {
+				a.put(testo.substring(inizio, i), testo.substring(testo.indexOf('"', i) + 1, fine));
+				i = fine + 1;
+			}
+		}
+		return a;
+	}
+
+	/** Dopo il nome di un attributo: la posizione delle virgolette di chiusura del valore, -1 se non c'e' un valore. */
+	private static int fineValore(String testo, int dopoNome) {
+		int i = spazi(testo, dopoNome);
+		if (i >= testo.length() || testo.charAt(i) != '=') {
+			return -1;
+		}
+		i = spazi(testo, i + 1);
+		if (i >= testo.length() || testo.charAt(i) != '"') {
+			return -1;
+		}
+		return testo.indexOf('"', i + 1);
+	}
+
+	private static int spazi(String testo, int da) {
+		int i = da;
+		while (i < testo.length() && " \t\n\u000B\f\r".indexOf(testo.charAt(i)) >= 0) {
+			i++;
+		}
+		return i;
+	}
+
+	private static boolean carattereNome(char c) {
+		return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '-';
 	}
 
 	private static String entita(String testo) {
@@ -376,19 +435,7 @@ public final class TestoFop {
 
 	/** Righe dei tratti, spezzate con LineBreakMeasurer sul testo di ogni paragrafo con i font dei tratti. */
 	private static List<List<Tratto>> spezza(List<Tratto> tratti, float larghezza, int limite, boolean troncaCarattere) {
-		List<List<Tratto>> paragrafi = new ArrayList<>();
-		paragrafi.add(new ArrayList<>());
-		for (Tratto t : tratti) {
-			String[] parti = t.testo().split("\n", -1);
-			for (int i = 0; i < parti.length; i++) {
-				if (i > 0) {
-					paragrafi.add(new ArrayList<>());
-				}
-				if (!parti[i].isEmpty()) {
-					paragrafi.get(paragrafi.size() - 1).add(new Tratto(parti[i], t.stile()));
-				}
-			}
-		}
+		List<List<Tratto>> paragrafi = paragrafi(tratti);
 		List<List<Tratto>> righe = new ArrayList<>();
 		for (int p = 0; p < paragrafi.size(); p++) {
 			List<Tratto> paragrafo = paragrafi.get(p);
@@ -413,6 +460,24 @@ public final class TestoFop {
 			}
 		}
 		return righe;
+	}
+
+	/** I tratti divisi nei paragrafi separati dagli a capo; un paragrafo vuoto resta come lista vuota. */
+	private static List<List<Tratto>> paragrafi(List<Tratto> tratti) {
+		List<List<Tratto>> paragrafi = new ArrayList<>();
+		paragrafi.add(new ArrayList<>());
+		for (Tratto t : tratti) {
+			String[] parti = t.testo().split("\n", -1);
+			for (int i = 0; i < parti.length; i++) {
+				if (i > 0) {
+					paragrafi.add(new ArrayList<>());
+				}
+				if (!parti[i].isEmpty()) {
+					paragrafi.get(paragrafi.size() - 1).add(new Tratto(parti[i], t.stile()));
+				}
+			}
+		}
+		return paragrafi;
 	}
 
 	private static AttributedString attribuito(List<Tratto> paragrafo, String testo) {
@@ -485,14 +550,7 @@ public final class TestoFop {
 	}
 
 	private static NodeList nodi(List<List<Tratto>> righe, Stile base) {
-		Document doc;
-		try {
-			DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
-			f.setNamespaceAware(true);
-			doc = f.newDocumentBuilder().newDocument();
-		} catch (ParserConfigurationException e) {
-			throw new IllegalStateException(e);
-		}
+		Document doc = nuovoDocumento();
 		Element contenitore = doc.createElementNS(NS_FO, "fo:wrapper");
 		doc.appendChild(contenitore);
 		for (int r = 0; r < righe.size(); r++) {
@@ -500,32 +558,46 @@ public final class TestoFop {
 				contenitore.appendChild(doc.createTextNode("\n"));
 			}
 			for (Tratto t : righe.get(r)) {
-				Stile s = t.stile();
-				if (s.equals(base)) {
-					contenitore.appendChild(doc.createTextNode(t.testo()));
-					continue;
-				}
-				Element inline = doc.createElementNS(NS_FO, "fo:inline");
-				if (!s.famiglia().equals(base.famiglia())) {
-					inline.setAttribute("font-family", s.famiglia());
-				}
-				if (s.grassetto() != base.grassetto()) {
-					inline.setAttribute("font-weight", s.grassetto() ? "bold" : "normal");
-				}
-				if (s.corsivo() != base.corsivo()) {
-					inline.setAttribute("font-style", s.corsivo() ? "italic" : "normal");
-				}
-				if (s.corpo() != base.corpo()) {
-					inline.setAttribute("font-size", s.corpo() + "pt");
-				}
-				if (!Objects.equals(s.colore(), base.colore()) && !s.colore().isEmpty()) {
-					inline.setAttribute("color", s.colore());
-				}
-				inline.appendChild(doc.createTextNode(t.testo()));
-				contenitore.appendChild(inline);
+				contenitore.appendChild(nodo(doc, t, base));
 			}
 		}
 		return contenitore.getChildNodes();
+	}
+
+	private static Document nuovoDocumento() {
+		try {
+			DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
+			f.setNamespaceAware(true);
+			return f.newDocumentBuilder().newDocument();
+		} catch (ParserConfigurationException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	/** Un tratto: testo semplice con lo stile del blocco, altrimenti un fo:inline con le sole differenze. */
+	private static Node nodo(Document doc, Tratto t, Stile base) {
+		Stile s = t.stile();
+		if (s.equals(base)) {
+			return doc.createTextNode(t.testo());
+		}
+		Element inline = doc.createElementNS(NS_FO, "fo:inline");
+		if (!s.famiglia().equals(base.famiglia())) {
+			inline.setAttribute("font-family", s.famiglia());
+		}
+		if (s.grassetto() != base.grassetto()) {
+			inline.setAttribute("font-weight", s.grassetto() ? "bold" : "normal");
+		}
+		if (s.corsivo() != base.corsivo()) {
+			inline.setAttribute("font-style", s.corsivo() ? "italic" : "normal");
+		}
+		if (s.corpo() != base.corpo()) {
+			inline.setAttribute("font-size", s.corpo() + "pt");
+		}
+		if (!Objects.equals(s.colore(), base.colore()) && !s.colore().isEmpty()) {
+			inline.setAttribute(COLOR, s.colore());
+		}
+		inline.appendChild(doc.createTextNode(t.testo()));
+		return inline;
 	}
 
 	private static String ultimaRiga(String resto, Font font, float larghezza, boolean troncaCarattere) {

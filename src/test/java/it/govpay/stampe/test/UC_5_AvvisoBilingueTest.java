@@ -1,15 +1,12 @@
 package it.govpay.stampe.test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -345,7 +342,7 @@ class UC_5_AvvisoBilingueTest {
 		avvisoPostale.setPostal(true);
 		AvvisoPagamentoInput inputPostale = this.avvisoPagamentoBilingueMapper
 				.toPaymentNoticeAvvisoPagamentoInput(logger, avvisoPostale, this.labelAvvisiProperties);
-		assertTrue(Boolean.TRUE.equals(inputPostale.isPoste()));
+		assertEquals(Boolean.TRUE, inputPostale.isPoste());
 
 		PaymentNotice avvisoStandard = this.avvisiPagamentoFactory.creaPaymentNoticeFull();
 		AvvisoPagamentoInput inputStandard = this.avvisoPagamentoBilingueMapper
@@ -398,7 +395,7 @@ class UC_5_AvvisoBilingueTest {
 
 		assertEquals(notaImportoIta, input.getEtichette().getItaliano().getNota1());
 		assertEquals(notaImportoSl, input.getEtichette().getTraduzione().getNota1());
-		assertFalse(notaImportoIta.equals(notaImportoSl));
+		assertNotEquals(notaImportoIta, notaImportoSl);
 	}
 
 	/**

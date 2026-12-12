@@ -57,7 +57,7 @@ public class LogoUtils {
 		}
 		String mime = tipo(dati);
 		if (mime != null) {
-			return "data:" + mime + ";base64," + Base64.getEncoder().encodeToString(dati);
+			return uriData(mime, dati);
 		}
 		// forme precedenti, solo testo: URI data, o base64 dell'immagine senza prefisso
 		String testo = new String(dati, StandardCharsets.US_ASCII).trim();
@@ -72,13 +72,17 @@ public class LogoUtils {
 				byte[] immagine = Base64.getMimeDecoder().decode(testo);
 				String mimeDecodificato = tipo(immagine);
 				if (mimeDecodificato != null) {
-					return "data:" + mimeDecodificato + ";base64," + Base64.getEncoder().encodeToString(immagine);
+					return uriData(mimeDecodificato, immagine);
 				}
 			} catch (IllegalArgumentException e) {
 				// non e' base64: formato non supportato
 			}
 		}
-		return "data:" + SCONOSCIUTO + ";base64," + Base64.getEncoder().encodeToString(dati);
+		return uriData(SCONOSCIUTO, dati);
+	}
+
+	private static String uriData(String mime, byte[] dati) {
+		return "data:" + mime + ";base64," + Base64.getEncoder().encodeToString(dati);
 	}
 
 	/** Tipo MIME dell'immagine dal contenuto, {@code null} se non e' PNG, JPEG, GIF, SVG, BMP o TIFF. */
@@ -99,7 +103,7 @@ public class LogoUtils {
 			return "image/bmp";
 		}
 		// SVG: testo XML con l'elemento svg, eventualmente preceduto da BOM, dichiarazione XML o commenti
-		String inizio = new String(dati, 0, Math.min(dati.length, 1024), StandardCharsets.UTF_8).replace("﻿", "").trim();
+		String inizio = new String(dati, 0, Math.min(dati.length, 1024), StandardCharsets.UTF_8).replace("\uFEFF", "").trim();
 		if ((inizio.startsWith("<?xml") || inizio.startsWith("<svg") || inizio.startsWith("<!--") || inizio.startsWith("<!DOCTYPE svg"))
 				&& inizio.contains("<svg")) {
 			return "image/svg+xml";

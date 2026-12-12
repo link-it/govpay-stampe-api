@@ -54,7 +54,7 @@ public class RicevutaService {
 		try {
 			PreparazioneAvviso.completa(input);
 			JAXBElement<RicevutaTelematicaInput> jaxbElement = new JAXBElement<>(new QName("", this.getXmlRootName()), RicevutaTelematicaInput.class, null, input);
-			if(Boolean.TRUE.equals(this.debugInputJasper)) {
+			if(Boolean.TRUE.equals(this.debugInputJasper) && logger.isDebugEnabled()) {
 				try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
 					jaxb2Marshaller.createMarshaller().marshal(jaxbElement, baos);
 					logger.debug(Costanti.LOG_MSG_AVVISO_PAGAMENTO_INPUT, baos.toString(StandardCharsets.UTF_8));

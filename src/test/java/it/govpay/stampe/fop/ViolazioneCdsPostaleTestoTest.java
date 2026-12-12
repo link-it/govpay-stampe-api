@@ -61,7 +61,7 @@ class ViolazioneCdsPostaleTestoTest {
 			while (m.find()) {
 				sb.append(m.group(1)).append(' ');
 			}
-			if (sb.length() > 0) {
+			if (!sb.isEmpty()) {
 				pagine.add(sb.toString().replace(' ', ' ').replaceAll("\\s+", " ").trim());
 			}
 		}

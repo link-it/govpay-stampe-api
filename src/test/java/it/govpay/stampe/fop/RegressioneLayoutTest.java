@@ -1,7 +1,7 @@
 package it.govpay.stampe.fop;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -97,7 +97,7 @@ class RegressioneLayoutTest {
 			Files.write(at, areaTree);
 			Files.write(USCITA.resolve(caso + ".pdf"), motore.genera(foglio, contesto, elemento));
 		}
-		assertFalse(attesi.get(caso) == null, "hash atteso mancante per " + caso + ": aggiornare con -Dregressione.aggiorna=true");
+		assertNotNull(attesi.get(caso), "hash atteso mancante per " + caso + ": aggiornare con -Dregressione.aggiorna=true");
 		assertEquals(attesi.get(caso), hash, "layout cambiato per " + caso + ": area tree e PDF in " + USCITA.resolve(caso + ".*"));
 	}
 

@@ -13,6 +13,7 @@ import it.govpay.stampe.beans.CdsViolation;
 import it.govpay.stampe.beans.Creditor;
 import it.govpay.stampe.beans.Iban;
 import it.govpay.stampe.beans.Languages;
+import it.govpay.stampe.beans.NoticeMetadataSecondLanguage;
 import it.govpay.stampe.beans.Instalment;
 import it.govpay.stampe.beans.PaymentNotice;
 import it.govpay.stampe.beans.ThresholdPayment;
@@ -31,15 +32,16 @@ public class SemanticValidator {
 	public void validazioneSemanticaViolazioneCds(CdsViolation cdsViolation) {
 		this.validazioneSemanticaAmount(cdsViolation.getDiscountedAmount(), cdsViolation.getPostal());
 		this.validazioneSemanticaAmount(cdsViolation.getReducedAmount(), cdsViolation.getPostal());
-		if(cdsViolation.getSecondLanguage() != null) {
+		NoticeMetadataSecondLanguage secondaLingua = cdsViolation.getSecondLanguage();
+		if(secondaLingua != null) {
 			// l'unico modello bilingue della violazione e' quello senza bollettino postale, in italiano e tedesco
 			if(Boolean.TRUE.equals(cdsViolation.getPostal())) {
 				throw new UnprocessableEntityException("L'avviso di violazione del codice della strada bilingue non e' disponibile con il bollettino postale");
 			}
-			if(cdsViolation.getLanguage() != Languages.IT || cdsViolation.getSecondLanguage().getLanguage() != Languages.DE) {
+			if(cdsViolation.getLanguage() != Languages.IT || secondaLingua.getLanguage() != Languages.DE) {
 				throw new UnprocessableEntityException("L'avviso di violazione del codice della strada bilingue e' disponibile solo in italiano e tedesco");
 			}
-			if(lunghezza(cdsViolation.getTitle()) > LUNGHEZZA_MASSIMA_CAUSALE_BILINGUE || lunghezza(cdsViolation.getSecondLanguage().getTitle()) > LUNGHEZZA_MASSIMA_CAUSALE_BILINGUE) {
+			if(lunghezza(cdsViolation.getTitle()) > LUNGHEZZA_MASSIMA_CAUSALE_BILINGUE || lunghezza(secondaLingua.getTitle()) > LUNGHEZZA_MASSIMA_CAUSALE_BILINGUE) {
 				throw new UnprocessableEntityException("Nell'avviso di violazione del codice della strada bilingue la causale, in ciascuna lingua, non puo' superare " + LUNGHEZZA_MASSIMA_CAUSALE_BILINGUE + " caratteri");
 			}
 		}

@@ -1,5 +1,7 @@
 package it.govpay.stampe.fop;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -98,7 +100,9 @@ class GeneraCasiRegressioneTest {
 	void generaCasi() throws Exception {
 		Assumptions.assumeTrue(Boolean.getBoolean("regressione.genera"), "regressione.genera non indicata");
 		Path dir = Path.of("src", "test", "resources", RegressioneLayoutTest.CARTELLA);
-		for (Map.Entry<String, Supplier<Object>> caso : casi().entrySet()) {
+		Map<String, Supplier<Object>> casi = casi();
+		int scritti = 0;
+		for (Map.Entry<String, Supplier<Object>> caso : casi.entrySet()) {
 			StringWriter xml = new StringWriter();
 			String foglio;
 			Object richiesta = caso.getValue().get();
@@ -136,7 +140,9 @@ class GeneraCasiRegressioneTest {
 			Files.createDirectories(file.getParent());
 			Files.writeString(file, LOGO.matcher(xml.toString()).replaceAll("<$1>" + RegressioneLayoutTest.SEGNAPOSTO_LOGO + "</"), StandardCharsets.UTF_8);
 			System.out.printf("caso di regressione: %s%n", file);
+			scritti++;
 		}
+		assertEquals(casi.size(), scritti, "casi di regressione scritti");
 	}
 
 	private Map<String, Supplier<Object>> casi() {
@@ -251,7 +257,7 @@ class GeneraCasiRegressioneTest {
 		if (p.getFull() != null) {
 			p.getFull().setDueDate(inizio);
 			// senza rate (solo rata unica) un importo qualsiasi, diverso da zero
-			p.getFull().setAmount(numero == 0 ? Double.valueOf(122.5) : Double.valueOf(37.5 * numero + 12.25 * numero * (numero - 1) / 2));
+			p.getFull().setAmount(Double.valueOf(numero == 0 ? 122.5 : 37.5 * numero + 12.25 * numero * (numero - 1) / 2));
 		}
 		return p;
 	}

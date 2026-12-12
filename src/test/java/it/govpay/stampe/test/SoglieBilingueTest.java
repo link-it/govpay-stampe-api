@@ -112,7 +112,7 @@ class SoglieBilingueTest {
 	private String struttura(AvvisoPagamentoInput input) {
 		StringBuilder sb = new StringBuilder();
 		for (Object pagina : input.getPagine().getSingolaOrDoppia()) {
-			if (sb.length() > 0) {
+			if (!sb.isEmpty()) {
 				sb.append(' ');
 			}
 			sb.append(pagina instanceof PaginaAvvisoDoppia d ? "D" + d.getRata().size() : "S");

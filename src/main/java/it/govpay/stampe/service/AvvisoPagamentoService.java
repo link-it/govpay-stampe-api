@@ -33,7 +33,7 @@ public abstract class AvvisoPagamentoService {
 	 * viene tolto dal documento (issue #67).
 	 */
 	protected byte[] creaAvvisoFop(MotoreFop motoreFop, String foglio, JAXBElement<?> jaxbElement, boolean debug, LoghiDocumento loghi) throws JAXBException {
-		if(debug) {
+		if(debug && logger.isDebugEnabled()) {
 			try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
 				jaxb2Marshaller.createMarshaller().marshal(jaxbElement, baos);
 				logger.debug(Costanti.LOG_MSG_AVVISO_PAGAMENTO_INPUT, baos.toString(StandardCharsets.UTF_8));

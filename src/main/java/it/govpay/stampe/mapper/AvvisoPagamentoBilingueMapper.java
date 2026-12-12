@@ -16,6 +16,7 @@ import it.govpay.stampe.beans.CdsViolation;
 import it.govpay.stampe.beans.Creditor;
 import it.govpay.stampe.beans.Iban;
 import it.govpay.stampe.beans.Instalment;
+import it.govpay.stampe.beans.NoticeMetadataSecondLanguage;
 import it.govpay.stampe.beans.PaymentNotice;
 import it.govpay.stampe.beans.ThresholdPayment;
 import it.govpay.stampe.beans.ThresholdType;
@@ -62,8 +63,9 @@ public interface AvvisoPagamentoBilingueMapper extends BaseAvvisoMapper{
 
 		// le label della lingua secondaria sono valorizzate solo per gli avvisi bilingue
 		Map<String, String> labelLinguaSecondaria = null;
-		if(paymentNotice.getSecondLanguage() != null) {
-			labelLinguaSecondaria = getLabelLingua(paymentNotice.getSecondLanguage().getLanguage(), labelAvvisiProperties);
+		NoticeMetadataSecondLanguage secondaLingua = paymentNotice.getSecondLanguage();
+		if(secondaLingua != null) {
+			labelLinguaSecondaria = getLabelLingua(secondaLingua.getLanguage(), labelAvvisiProperties);
 		}
 
 		Etichette etichetteLinguaSecondaria = creaEtichetteLinguaSecondaria(paymentNotice, labelLinguaSecondaria);
@@ -104,14 +106,15 @@ public interface AvvisoPagamentoBilingueMapper extends BaseAvvisoMapper{
 	 *
 	 */
 	public default Etichette creaEtichetteLinguaSecondaria(PaymentNotice paymentNotice, Map<String, String> labelLinguaSecondaria) {
-		if(paymentNotice.getSecondLanguage() == null || labelLinguaSecondaria == null) {
+		NoticeMetadataSecondLanguage secondaLingua = paymentNotice.getSecondLanguage();
+		if(secondaLingua == null || labelLinguaSecondaria == null) {
 			return null;
 		}
 
 		Etichette etichetteLinguaSecondaria = getEtichette(labelLinguaSecondaria);
 
 		// titolo avviso si imposta nelle etichette
-		etichetteLinguaSecondaria.setOggettoDelPagamento(paymentNotice.getSecondLanguage().getTitle());
+		etichetteLinguaSecondaria.setOggettoDelPagamento(secondaLingua.getTitle());
 
 		return etichetteLinguaSecondaria;
 	}
@@ -209,8 +212,9 @@ public interface AvvisoPagamentoBilingueMapper extends BaseAvvisoMapper{
 		if(informativaImporto != null) {
 			if(!informativaImporto.isEmpty()) {
 				labelNotaImporto = informativaImporto;
-				if(paymentNotice.getSecondLanguage() != null) {
-					labelNotaImportoTra = paymentNotice.getSecondLanguage().getInformativaImporto();
+				NoticeMetadataSecondLanguage secondaLingua = paymentNotice.getSecondLanguage();
+				if(secondaLingua != null) {
+					labelNotaImportoTra = secondaLingua.getInformativaImporto();
 				}
 			}
 			// stringa vuota: labelNotaImporto/labelNotaImportoTra restano null, nota nascosta
@@ -230,11 +234,12 @@ public interface AvvisoPagamentoBilingueMapper extends BaseAvvisoMapper{
 	 */
 	public default RataAvviso creaPaginaRataUnica(Logger logger, PaymentNotice paymentNotice, AvvisoPagamentoInput avvisoPagamentoInput,
 			Map<String, String> labelLinguaPrincipale, Map<String, String> labelLinguaSecondaria) {
-		if(paymentNotice.getFull() == null) {
+		Amount rataUnicaRichiesta = paymentNotice.getFull();
+		if(rataUnicaRichiesta == null) {
 			return null;
 		}
 
-		RataAvviso rataUnica = amountToRataWithLabels(logger, paymentNotice.getFull(), paymentNotice.getPostal(), labelLinguaPrincipale, labelLinguaSecondaria, avvisoPagamentoInput, paymentNotice.getCreditor());
+		RataAvviso rataUnica = amountToRataWithLabels(logger, rataUnicaRichiesta, paymentNotice.getPostal(), labelLinguaPrincipale, labelLinguaSecondaria, avvisoPagamentoInput, paymentNotice.getCreditor());
 
 		PaginaAvvisoSingola pagina = new PaginaAvvisoSingola();
 		pagina.setRata(rataUnica);

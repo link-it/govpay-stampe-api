@@ -1,6 +1,7 @@
 package it.govpay.stampe.test;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -187,7 +188,7 @@ class LoghiTest {
 	@Test
 	void ricevutaConImmagine() throws Exception {
 		Receipt ricevuta = this.avvisiPagamentoFactory.creaReceipt(ReceiptVersion.SANP_240, ReceiptStatus.EXECUTED, 2, false);
-		assertTrue(ricevuta.getCreditorLogo() != null);
+		assertNotNull(ricevuta.getCreditorLogo());
 		stampa(Costanti.RECEIPT_PATH, ricevuta, status().isCreated());
 	}
 

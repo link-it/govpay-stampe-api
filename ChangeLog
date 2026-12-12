@@ -1,3 +1,29 @@
+2026-12-12  Giuliano Pintori <pintori@link.it>
+
+	* [Qualita' del codice] Segnalazioni Sonar e SpotBugs prima del rilascio
+	2.0.1, senza effetti sulle stampe (hash di RegressioneLayoutTest
+	invariati).
+	TestoFop: espressioni regolari dei tag e degli attributi senza
+	backtracking super-lineare, un tag autochiuso si riconosce dalla '/'
+	finale degli attributi; costanti per i letterali ripetuti; tolto il
+	ternario annidato nella scelta del file di font. LogoUtils: BOM come
+	escape \uFEFF e un solo metodo per la URI data. MotoreFop: MIME_PDF da
+	org.apache.xmlgraphics.util.MimeConstants. L'XML di input degli avvisi
+	e delle ricevute si serializza solo con il livello DEBUG attivo.
+	SemanticValidator e AvvisoPagamentoBilingueMapper: la seconda lingua in
+	una variabile locale dopo il controllo sul null. Test: assert piu'
+	specifici, isEmpty() su StringBuilder, import inutilizzati.
+	TestoFop: gli attributi dei tag si leggono con una scansione lineare
+	al posto dell'espressione regolare (stessi risultati su 2 milioni di
+	input casuali); apri, spezza e nodi divisi in metodi piu' piccoli.
+	AvvisoPagamentoBilingueMapper: la rata unica in una variabile locale.
+	GeneraCasiRegressioneTest: verifica che tutti i casi siano scritti.
+	analyze_licenses.py: costanti per le licenze ripetute e funzioni lunghe
+	divise, report identici sulle dipendenze del progetto. Corretto il
+	recupero della licenza da Maven Central per i POM con il namespace
+	Maven (quasi tutti): find(...) or find(...) su un elemento senza figli
+	lo considerava falso, e la dipendenza restava Unknown.
+
 2026-12-10  Giuliano Pintori <pintori@link.it>
 
 	* [Stampe] Avviso bilingue e violazione del codice della strada: stampe
